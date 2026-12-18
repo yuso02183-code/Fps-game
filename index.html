@@ -2,14 +2,19 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <title>Mini FPS 3D - Bắn Bia Tập Ngắm</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mini FPS 3D - Mobile & PC</title>
     <style>
-        body { margin: 0; overflow: hidden; font-family: Arial, sans-serif; user-select: none; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; font-family: Arial, sans-serif;
+            user-select: none; -webkit-user-select: none; touch-action: none;
+        }
         #crosshair {
             position: absolute; top: 50%; left: 50%;
-            width: 16px; height: 16px;
+            width: 22px; height: 22px;
             border: 2px solid #00ff00; border-radius: 50%;
-            transform: translate(-50%, -50%); pointer-events: none;
+            transform: translate(-50%, -50%); pointer-events: none; z-index: 5;
         }
         #crosshair::after {
             content: ''; position: absolute; top: 50%; left: 50%;
@@ -17,27 +22,74 @@
             border-radius: 50%; transform: translate(-50%, -50%);
         }
         #hud {
-            position: absolute; top: 15px; left: 20px;
-            color: #fff; font-size: 22px; font-weight: bold;
-            text-shadow: 2px 2px 4px #000; pointer-events: none;
+            position: absolute; top: 14px; left: 18px;
+            color: #fff; font-size: 20px; font-weight: bold;
+            text-shadow: 2px 2px 4px #000; pointer-events: none; z-index: 5;
         }
-        #blocker {
-            position: absolute; width: 100%; height: 100%;
-            background: rgba(0, 0, 0, 0.7);
-            display: flex; flex-direction: column;
-            align-items: center; justify-content: center;
-            color: white; cursor: pointer; text-align: center;
+        #startBtn {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 14px 28px; font-size: 18px; font-weight: bold;
+            border: none; border-radius: 10px;
+            background: #00c853; color: #fff; z-index: 20;
         }
-        #blocker h1 { font-size: 40px; margin-bottom: 10px; }
-        #blocker p { font-size: 18px; line-height: 1.6; }
+
+        /* Vùng vuốt ngắm bên phải */
+        #lookZone {
+            position: absolute; top: 0; right: 0;
+            width: 65%; height: 100%; z-index: 2;
+        }
+
+        /* Cụm nút di chuyển bên trái */
+        #dpad {
+            position: absolute; left: 18px; bottom: 18px;
+            display: grid; grid-template-columns: 58px 58px 58px; grid-template-rows: 58px 58px;
+            gap: 8px; z-index: 10;
+        }
+        .pad-btn {
+            background: rgba(255, 255, 255, 0.22);
+            border: 2px solid rgba(255, 255, 255, 0.55);
+            border-radius: 14px; color: #fff; font-size: 22px; font-weight: bold;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .pad-btn:active { background: rgba(255, 255, 255, 0.5); }
+        #btnUp { grid-column: 2; grid-row: 1; }
+        #btnLeft { grid-column: 1; grid-row: 2; }
+        #btnDown { grid-column: 2; grid-row: 2; }
+        #btnRight { grid-column: 3; grid-row: 2; }
+
+        /* Cụm nút hành động bên phải */
+        #actions {
+            position: absolute; right: 20px; bottom: 24px;
+            display: flex; flex-direction: column; gap: 14px; z-index: 10;
+        }
+        .act-btn {
+            width: 78px; height: 78px; border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.7);
+            color: #fff; font-size: 16px; font-weight: bold;
+            display: flex; align-items: center; justify-content: center;
+        }
+        #btnFire { background: rgba(255, 59, 48, 0.75); }
+        #btnJump { background: rgba(0, 122, 255, 0.7); width: 64px; height: 64px; align-self: flex-end; }
+        .act-btn:active { transform: scale(0.94); }
     </style>
 </head>
 <body>
     <div id="hud">Điểm: <span id="score">0</span></div>
     <div id="crosshair"></div>
-    <div id="blocker">
-        <h1>NHẤN VÀO ĐÂY ĐỂ CHƠI</h1>
-        <p>Di chuyển: <b>W, A, S, D</b> | Nhảy: <b>Space</b><br>Ngắm: <b>Chuột</b> | Bắn: <b>Chuột trái</b> | Thoát chuột: <b>ESC</b></p>
+    <button id="startBtn">BẮT ĐẦU CHƠI</button>
+    <div id="lookZone"></div>
+
+    <div id="dpad">
+        <button class="pad-btn" id="btnUp">▲</button>
+        <button class="pad-btn" id="btnLeft">◀</button>
+        <button class="pad-btn" id="btnDown">▼</button>
+        <button class="pad-btn" id="btnRight">▶</button>
+    </div>
+
+    <div id="actions">
+        <button class="act-btn" id="btnJump">NHẢY</button>
+        <button class="act-btn" id="btnFire">BẮN</button>
     </div>
 
     <script type="importmap">
@@ -52,36 +104,34 @@
         import * as THREE from 'three';
         import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 
-        // 1. Khởi tạo Scene, Camera, Renderer
+        const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x87ceeb);
         scene.fog = new THREE.Fog(0x87ceeb, 0, 100);
 
         const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
         camera.position.y = 2;
+        camera.rotation.order = 'YXZ';
 
         const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.shadowMap.enabled = true;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         document.body.appendChild(renderer.domElement);
 
-        // 2. Ánh sáng
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
-        scene.add(ambientLight);
-        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
         dirLight.position.set(10, 20, 10);
         scene.add(dirLight);
 
-        // 3. Sàn đấu
-        const floorGeo = new THREE.PlaneGeometry(100, 100);
-        const floorMat = new THREE.MeshStandardMaterial({ color: 0x3a3f44 });
-        const floor = new THREE.Mesh(floorGeo, floorMat);
+        const floor = new THREE.Mesh(
+            new THREE.PlaneGeometry(100, 100),
+            new THREE.MeshStandardMaterial({ color: 0x3a3f44 })
+        );
         floor.rotation.x = -Math.PI / 2;
         scene.add(floor);
-        const grid = new THREE.GridHelper(100, 50, 0x000000, 0x555555);
-        scene.add(grid);
+        scene.add(new THREE.GridHelper(100, 50, 0x000000, 0x555555));
 
-        // 4. Mô hình khẩu súng đơn giản gắn vào Camera
         const gunGroup = new THREE.Group();
         const barrel = new THREE.Mesh(
             new THREE.BoxGeometry(0.15, 0.18, 0.8),
@@ -92,111 +142,25 @@
         camera.add(gunGroup);
         scene.add(camera);
 
-        // 5. Điều khiển góc nhìn (PointerLock)
-        const controls = new PointerLockControls(camera, document.body);
-        const blocker = document.getElementById('blocker');
-        blocker.addEventListener('click', () => controls.lock());
-        controls.addEventListener('lock', () => blocker.style.display = 'none');
-        controls.addEventListener('unlock', () => blocker.style.display = 'flex');
+        let started = false;
+        const startBtn = document.getElementById('startBtn');
+        const controls = !isTouchDevice ? new PointerLockControls(camera, document.body) : null;
 
-        // 6. Tạo mục tiêu (Bia bắn)
+        startBtn.addEventListener('click', () => {
+            started = true;
+            startBtn.style.display = 'none';
+            if (controls) controls.lock();
+        });
+
+        if (controls) {
+            controls.addEventListener('unlock', () => { startBtn.style.display = 'block'; });
+        }
+
         const targets = [];
         let score = 0;
         const scoreEl = document.getElementById('score');
 
         function spawnTarget() {
-            const target = new THREE.Mesh(
-                new THREE.BoxGeometry(1.5, 1.5, 1.5),
-                new THREE.MeshStandardMaterial({ color: 0xff3b30 })
-            );
-            target.position.set(
-                (Math.random() - 0.5) * 40,
-                1 + Math.random() * 4,
-                -10 - Math.random() * 30
-            );
-            scene.add(target);
-            targets.push(target);
-        }
-        for (let i = 0; i < 6; i++) spawnTarget();
-
-        // 7. Xử lý bắn súng & hiệu ứng giật
-        const raycaster = new THREE.Raycaster();
-        let recoil = 0;
-
-        window.addEventListener('mousedown', (e) => {
-            if (!controls.isLocked || e.button !== 0) return;
-            recoil = 0.2; // Giật súng
-
-            raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-            const intersects = raycaster.intersectObjects(targets);
-            if (intersects.length > 0) {
-                const hit = intersects[0].object;
-                scene.remove(hit);
-                targets.splice(targets.indexOf(hit), 1);
-                score += 10;
-                scoreEl.textContent = score;
-                spawnTarget();
-            }
-        });
-
-        // 8. Di chuyển WASD & Nhảy
-        const keys = {};
-        let velocityY = 0;
-        let canJump = true;
-
-        document.addEventListener('keydown', (e) => {
-            keys[e.code] = true;
-            if (e.code === 'Space' && canJump && controls.isLocked) {
-                velocityY = 0.2;
-                canJump = false;
-            }
-        });
-        document.addEventListener('keyup', (e) => keys[e.code] = false);
-
-        // 9. Vòng lặp game
-        const clock = new THREE.Clock();
-        function animate() {
-            requestAnimationFrame(animate);
-            const delta = clock.getDelta();
-
-            if (controls.isLocked) {
-                const speed = 12 * delta;
-                if (keys['KeyW']) controls.moveForward(speed);
-                if (keys['KeyS']) controls.moveForward(-speed);
-                if (keys['KeyA']) controls.moveRight(-speed);
-                if (keys['KeyD']) controls.moveRight(speed);
-
-                // Trọng lực khi nhảy
-                camera.position.y += velocityY;
-                if (camera.position.y > 2) {
-                    velocityY -= 0.01;
-                } else {
-                    camera.position.y = 2;
-                    velocityY = 0;
-                    canJump = true;
-                }
-
-                // Hồi phục độ giật súng
-                if (recoil > 0) {
-                    gunGroup.position.z = recoil;
-                    recoil -= delta * 1.5;
-                    if (recoil < 0) { recoil = 0; gunGroup.position.z = 0; }
-                }
-            }
-
-            // Xoay nhẹ các mục tiêu
-            targets.forEach(t => { t.rotation.y += 0.02; });
-
-            renderer.render(scene, camera);
-        }
-        animate();
-
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        });
-    </script>
-</body>
-  </html>
-  
+            const target = new THREE
+    
+            
