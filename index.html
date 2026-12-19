@@ -182,6 +182,32 @@
             (err) => console.error('Lỗi tải model súng GLB:', err)
         );
 
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+        let shootBuffer = null;
+
+        async function loadShootAudio() {
+            if (!AudioCtx) return;
+            try {
+                if (!audioCtx) audioCtx = new AudioCtx();
+                const res = await fetch('./shoot.mp3?v=8');
+                const arr = await res.arrayBuffer();
+                shootBuffer = await audioCtx.decodeAudioData(arr);
+            } catch (err) {
+                console.error('Lỗi tải âm thanh bắn:', err);
+            }
+        }
+        loadShootAudio();
+
+        function playShootSound() {
+            if (!audioCtx || !shootBuffer) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+            const src = audioCtx.createBufferSource();
+            src.buffer = shootBuffer;
+            src.connect(audioCtx.destination);
+            src.start(0, 0, Math.min(0.4, shootBuffer.duration));
+        }
+
         async function enterLandscapeFullscreen() {
             try {
                 if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
@@ -200,6 +226,10 @@
         const forceLandscapeBtn = document.getElementById('forceLandscapeBtn');
 
         async function startGame() {
+            if (audioCtx && audioCtx.state === 'suspended') {
+                try { await audioCtx.resume(); } catch (_) {}
+            }
+            if (!shootBuffer) loadShootAudio();
             await enterLandscapeFullscreen();
             started = true;
             startBtn.style.display = 'none';
@@ -233,6 +263,7 @@
         function shoot() {
             if (!started) return;
             recoil = 0.08;
+            playShootSound();
             raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
             const hits = raycaster.intersectObjects(targets);
             if (hits.length > 0) {
