@@ -158,6 +158,44 @@
         camera.add(gunGroup);
         scene.add(camera);
 
+        // Hiệu ứng lửa đầu nòng (muzzle flash)
+        const flashGroup = new THREE.Group();
+        // Vị trí đầu nòng tương đối so với gunGroup (bạn có thể chỉnh x, y, z nếu lệch)
+        flashGroup.position.set(-0.02, 0.14, -0.46);
+        flashGroup.visible = false;
+
+        const coreMat = new THREE.MeshBasicMaterial({
+            color: 0xfff3a0,
+            transparent: true,
+            opacity: 0.95,
+            depthWrite: false
+        });
+        const outerMat = new THREE.MeshBasicMaterial({
+            color: 0xff6d00,
+            transparent: true,
+            opacity: 0.85,
+            depthWrite: false
+        });
+
+        const flashCore = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.22, 6), coreMat);
+        flashCore.rotation.x = -Math.PI / 2;
+        flashCore.position.z = -0.1;
+        flashGroup.add(flashCore);
+
+        const flashCrossA = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.18, 4), outerMat);
+        flashCrossA.rotation.z = Math.PI / 2;
+        flashGroup.add(flashCrossA);
+
+        const flashCrossB = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.18, 4), outerMat);
+        flashCrossB.rotation.z = -Math.PI / 2;
+        flashGroup.add(flashCrossB);
+
+        const flashLight = new THREE.PointLight(0xffaa33, 4, 3);
+        flashLight.position.set(0, 0, -0.05);
+        flashGroup.add(flashLight);
+
+        gunGroup.add(flashGroup);
+
         const loader = new GLTFLoader();
         const modelUrl = './pistol.glb';
 
@@ -191,7 +229,7 @@
             if (!AudioCtx) return;
             try {
                 if (!audioCtx) audioCtx = new AudioCtx();
-                const res = await fetch('./shoot.mp3?v=9');
+                const res = await fetch('./shoot.mp3?v=10');
                 const arr = await res.arrayBuffer();
                 shootBuffer = await audioCtx.decodeAudioData(arr);
             } catch (err) {
@@ -268,10 +306,17 @@
 
         const raycaster = new THREE.Raycaster();
         let recoil = 0;
+        let flashTimer = 0;
 
         function shoot() {
             if (!started) return;
             recoil = 0.08;
+            flashTimer = 0.06;
+            flashGroup.visible = true;
+            flashGroup.rotation.z = Math.random() * Math.PI * 2;
+            const s = 0.8 + Math.random() * 0.5;
+            flashGroup.scale.set(s, s, 0.9 + Math.random() * 0.5);
+
             playShootSound();
             raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
             const hits = raycaster.intersectObjects(targets);
@@ -410,6 +455,13 @@
                     gunGroup.position.z = baseGunZ + recoil;
                     recoil -= delta * 0.8;
                     if (recoil < 0) { recoil = 0; gunGroup.position.z = baseGunZ; }
+                }
+
+                if (flashTimer > 0) {
+                    flashTimer -= delta;
+                    if (flashTimer <= 0) {
+                        flashGroup.visible = false;
+                    }
                 }
             }
 
