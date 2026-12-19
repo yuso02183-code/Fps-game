@@ -150,7 +150,7 @@
         scene.background = new THREE.Color(0x87ceeb);
         scene.fog = new THREE.Fog(0x87ceeb, 0, 100);
 
-        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 1000);
         camera.position.y = 2;
         camera.rotation.order = 'YXZ';
 
@@ -176,7 +176,7 @@
         scene.add(new THREE.GridHelper(100, 50, 0x000000, 0x555555));
 
         const gunGroup = new THREE.Group();
-        gunGroup.position.set(0.26, -0.28, -0.45);
+        gunGroup.position.set(0.22, -0.22, -0.26);
         camera.add(gunGroup);
         scene.add(camera);
 
@@ -193,12 +193,12 @@
                 const box = new THREE.Box3().setFromObject(gunModel);
                 const size = box.getSize(new THREE.Vector3());
                 const maxDim = Math.max(size.x, size.y, size.z) || 1;
-                const scale = 1.25 / maxDim;
+                const scale = 2.1 / maxDim;
                 gunModel.scale.setScalar(scale);
 
                 const center = box.getCenter(new THREE.Vector3());
                 gunModel.position.sub(center.multiplyScalar(scale));
-                gunModel.rotation.y = Math.PI / 2;
+                gunModel.rotation.y = Math.PI / 2 + 0.08;
 
                 gunModel.traverse((child) => {
                     if (child.isMesh) {
@@ -294,7 +294,7 @@
 
         function shoot() {
             if (!started) return;
-            recoil = 0.16;
+            recoil = 0.08;
             raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
             const hits = raycaster.intersectObjects(targets);
             if (hits.length > 0) {
@@ -403,7 +403,7 @@
         const forwardVec = new THREE.Vector3();
         const rightVec = new THREE.Vector3();
         const clock = new THREE.Clock();
-        const baseGunZ = -0.45;
+        const baseGunZ = -0.26;
 
         function animate() {
             requestAnimationFrame(animate);
@@ -430,7 +430,7 @@
 
                 if (recoil > 0) {
                     gunGroup.position.z = baseGunZ + recoil;
-                    recoil -= delta * 1.4;
+                    recoil -= delta * 0.8;
                     if (recoil < 0) { recoil = 0; gunGroup.position.z = baseGunZ; }
                 }
             }
