@@ -160,7 +160,6 @@
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         document.body.appendChild(renderer.domElement);
 
-        // Ánh sáng mạnh hơn để model GLB không bị tối
         scene.add(new THREE.AmbientLight(0xffffff, 1.1));
         const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.9);
         scene.add(hemiLight);
@@ -176,34 +175,30 @@
         scene.add(floor);
         scene.add(new THREE.GridHelper(100, 50, 0x000000, 0x555555));
 
-        // Nhóm chứa khẩu súng gắn vào camera
         const gunGroup = new THREE.Group();
         gunGroup.position.set(0.32, -0.32, -0.65);
         camera.add(gunGroup);
         scene.add(camera);
 
-        // Tải file Pistol .glb
         const gunMeshes = [];
         const originalMaterials = new Map();
         const loader = new GLTFLoader();
-        const modelUrl = encodeURI('./Pistol by Zsky - 3To2e7sKmO.glb');
+        const modelUrl = './pistol.glb';
 
         loader.load(
             modelUrl,
             (gltf) => {
                 const gunModel = gltf.scene;
 
-                // Tự động cân chỉnh kích thước súng cho vừa tay cầm
                 const box = new THREE.Box3().setFromObject(gunModel);
                 const size = box.getSize(new THREE.Vector3());
                 const maxDim = Math.max(size.x, size.y, size.z) || 1;
                 const scale = 0.55 / maxDim;
                 gunModel.scale.setScalar(scale);
 
-                // Căn giữa tâm model và xoay nòng hướng về phía trước
                 const center = box.getCenter(new THREE.Vector3());
                 gunModel.position.sub(center.multiplyScalar(scale));
-                gunModel.rotation.y = Math.PI; // Nếu nòng bị quay ngược lại, đổi thành 0
+                gunModel.rotation.y = Math.PI;
 
                 gunModel.traverse((child) => {
                     if (child.isMesh) {
