@@ -154,44 +154,85 @@
         scene.add(new THREE.GridHelper(100, 50, 0x000000, 0x555555));
 
         const gunGroup = new THREE.Group();
-        gunGroup.position.set(0.22, -0.22, -0.32);
+        const baseGunPos = new THREE.Vector3(0.24, -0.18, -0.34);
+        gunGroup.position.copy(baseGunPos);
         camera.add(gunGroup);
         scene.add(camera);
 
-        // Hiệu ứng lửa đầu nòng (muzzle flash)
+        // Tạo texture tia lửa mềm bằng Canvas 2D
+        function createFlashTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, 256, 256);
+
+            // Glow tròn ở tâm
+            const radial = ctx.createRadialGradient(128, 128, 4, 128, 128, 92);
+            radial.addColorStop(0, 'rgba(255, 255, 255, 1)');
+            radial.addColorStop(0.25, 'rgba(255, 235, 120, 0.95)');
+            radial.addColorStop(0.6, 'rgba(255, 120, 0, 0.45)');
+            radial.addColorStop(1, 'rgba(255, 60, 0, 0)');
+            ctx.fillStyle = radial;
+            ctx.fillRect(0, 0, 256, 256);
+
+            // Các cánh lửa nhọn tỏa ra
+            ctx.save();
+            ctx.translate(128, 128);
+            const spikes = [
+                { angle: 0, len: 118, w: 22 },
+                { angle: 0.55, len: 74, w: 15 },
+                { angle: -0.55, len: 74, w: 15 },
+                { angle: 1.57, len: 68, w: 16 },
+                { angle: -1.57, len: 68, w: 16 },
+                { angle: 2.5, len: 62, w: 13 },
+                { angle: -2.5, len: 62, w: 13 }
+            ];
+            for (const sp of spikes) {
+                ctx.save();
+                ctx.rotate(sp.angle);
+                const grad = ctx.createLinearGradient(0, 0, 0, -sp.len);
+                grad.addColorStop(0, 'rgba(255, 255, 240, 0.98)');
+                grad.addColorStop(0.45, 'rgba(255, 180, 30, 0.85)');
+                grad.addColorStop(1, 'rgba(255, 70, 0, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.moveTo(-sp.w, 8);
+                ctx.lineTo(0, -sp.len);
+                ctx.lineTo(sp.w, 8);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+            ctx.restore();
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        const flashTex = createFlashTexture();
         const flashGroup = new THREE.Group();
-        // Vị trí đầu nòng tương đối so với gunGroup (bạn có thể chỉnh x, y, z nếu lệch)
-        flashGroup.position.set(-0.02, 0.14, -0.46);
         flashGroup.visible = false;
 
-        const coreMat = new THREE.MeshBasicMaterial({
-            color: 0xfff3a0,
+        const flashMat = new THREE.MeshBasicMaterial({
+            map: flashTex,
             transparent: true,
-            opacity: 0.95,
-            depthWrite: false
-        });
-        const outerMat = new THREE.MeshBasicMaterial({
-            color: 0xff6d00,
-            transparent: true,
-            opacity: 0.85,
-            depthWrite: false
+            opacity: 1,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide
         });
 
-        const flashCore = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.22, 6), coreMat);
-        flashCore.rotation.x = -Math.PI / 2;
-        flashCore.position.z = -0.1;
-        flashGroup.add(flashCore);
+        const flashPlaneA = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), flashMat);
+        flashPlaneA.rotation.y = Math.PI / 2;
+        flashGroup.add(flashPlaneA);
 
-        const flashCrossA = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.18, 4), outerMat);
-        flashCrossA.rotation.z = Math.PI / 2;
-        flashGroup.add(flashCrossA);
+        const flashPlaneB = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), flashMat);
+        flashPlaneB.rotation.x = Math.PI / 2;
+        flashGroup.add(flashPlaneB);
 
-        const flashCrossB = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.18, 4), outerMat);
-        flashCrossB.rotation.z = -Math.PI / 2;
-        flashGroup.add(flashCrossB);
-
-        const flashLight = new THREE.PointLight(0xffaa33, 4, 3);
-        flashLight.position.set(0, 0, -0.05);
+        const flashLight = new THREE.PointLight(0xffb347, 5, 3.5);
         flashGroup.add(flashLight);
 
         gunGroup.add(flashGroup);
@@ -215,6 +256,13 @@
                 gunModel.rotation.y = Math.PI / 2 + 0.08;
 
                 gunGroup.add(gunModel);
+
+                // Căn lửa bám theo đầu nòng sau khi scale
+                const scaledBox = new THREE.Box3().setFromObject(gunModel);
+                const muzzleZ = scaledBox.min.z - 0.04;
+                const muzzleY = scaledBox.max.y * 0.65;
+                const muzzleX = (scaledBox.min.x + scaledBox.max.x) * 0.5;
+                flashGroup.position.set(muzzleX, muzzleY, muzzleZ);
             },
             undefined,
             (err) => console.error('Lỗi tải model súng GLB:', err)
@@ -229,7 +277,7 @@
             if (!AudioCtx) return;
             try {
                 if (!audioCtx) audioCtx = new AudioCtx();
-                const res = await fetch('./shoot.mp3?v=10');
+                const res = await fetch('./shoot.mp3?v=12');
                 const arr = await res.arrayBuffer();
                 shootBuffer = await audioCtx.decodeAudioData(arr);
             } catch (err) {
@@ -311,11 +359,12 @@
         function shoot() {
             if (!started) return;
             recoil = 0.08;
-            flashTimer = 0.06;
+            flashTimer = 0.045;
             flashGroup.visible = true;
-            flashGroup.rotation.z = Math.random() * Math.PI * 2;
-            const s = 0.8 + Math.random() * 0.5;
-            flashGroup.scale.set(s, s, 0.9 + Math.random() * 0.5);
+            flashPlaneA.rotation.x = Math.random() * Math.PI * 2;
+            flashPlaneB.rotation.z = Math.random() * Math.PI * 2;
+            const s = 0.75 + Math.random() * 0.45;
+            flashGroup.scale.set(s, s, s);
 
             playShootSound();
             raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
@@ -426,7 +475,6 @@
         const forwardVec = new THREE.Vector3();
         const rightVec = new THREE.Vector3();
         const clock = new THREE.Clock();
-        const baseGunZ = -0.32;
 
         function animate() {
             requestAnimationFrame(animate);
@@ -452,9 +500,9 @@
                 }
 
                 if (recoil > 0) {
-                    gunGroup.position.z = baseGunZ + recoil;
+                    gunGroup.position.z = baseGunPos.z + recoil;
                     recoil -= delta * 0.8;
-                    if (recoil < 0) { recoil = 0; gunGroup.position.z = baseGunZ; }
+                    if (recoil < 0) { recoil = 0; gunGroup.position.z = baseGunPos.z; }
                 }
 
                 if (flashTimer > 0) {
