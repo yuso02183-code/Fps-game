@@ -185,12 +185,13 @@
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         let audioCtx = null;
         let shootBuffer = null;
+        let currentShootSource = null;
 
         async function loadShootAudio() {
             if (!AudioCtx) return;
             try {
                 if (!audioCtx) audioCtx = new AudioCtx();
-                const res = await fetch('./shoot.mp3?v=8');
+                const res = await fetch('./shoot.mp3?v=9');
                 const arr = await res.arrayBuffer();
                 shootBuffer = await audioCtx.decodeAudioData(arr);
             } catch (err) {
@@ -202,10 +203,18 @@
         function playShootSound() {
             if (!audioCtx || !shootBuffer) return;
             if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+            if (currentShootSource) {
+                try { currentShootSource.stop(); } catch (_) {}
+                currentShootSource.disconnect();
+            }
             const src = audioCtx.createBufferSource();
             src.buffer = shootBuffer;
             src.connect(audioCtx.destination);
-            src.start(0, 0, Math.min(0.4, shootBuffer.duration));
+            src.onended = () => {
+                if (currentShootSource === src) currentShootSource = null;
+            };
+            currentShootSource = src;
+            src.start(0);
         }
 
         async function enterLandscapeFullscreen() {
