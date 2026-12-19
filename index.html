@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Mini FPS 3D - Skin & Joystick</title>
+    <title>Mini FPS 3D - Pistol GLB</title>
     <style>
         html, body {
             margin: 0; padding: 0; width: 100%; height: 100%;
@@ -31,7 +31,6 @@
             text-shadow: 2px 2px 4px #000; pointer-events: none; z-index: 5;
         }
 
-        /* Thanh chọn Skin súng góc trên phải */
         #skinBar {
             position: fixed; top: 12px; right: 16px;
             display: flex; gap: 8px; z-index: 15;
@@ -55,7 +54,6 @@
             background: #00c853; color: #fff; z-index: 30;
         }
 
-        /* Cảnh báo chặn chơi ở màn hình dọc */
         #rotateGate {
             display: none; position: fixed; inset: 0; z-index: 40;
             background: rgba(12, 16, 22, 0.96); color: #fff;
@@ -70,7 +68,6 @@
             #rotateGate { display: flex; }
         }
 
-        /* Joystick ảo tròn bên trái */
         #joystickBase {
             position: fixed; left: 32px; bottom: 28px;
             width: 132px; height: 132px; border-radius: 50%;
@@ -87,7 +84,6 @@
             pointer-events: none;
         }
 
-        /* Cụm nút hành động bên phải */
         #actions {
             position: fixed; right: 28px; bottom: 28px;
             display: flex; align-items: flex-end; gap: 16px; z-index: 12;
@@ -106,12 +102,21 @@
             background: rgba(255, 59, 48, 0.86);
         }
     </style>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
 </head>
 <body>
     <div id="hud">Điểm: <span id="score">0</span></div>
 
     <div id="skinBar" aria-label="Chọn skin súng">
-        <button class="skin-btn active" type="button" data-skin="classic" style="background:#2b2b2b" title="Đen cổ điển"></button>
+        <button class="skin-btn active" type="button" data-skin="original" style="background:#555" title="Gốc"></button>
         <button class="skin-btn" type="button" data-skin="gold" style="background:linear-gradient(135deg,#ffd700,#b8860b)" title="Vàng hoàng gia"></button>
         <button class="skin-btn" type="button" data-skin="neon" style="background:linear-gradient(135deg,#00f5ff,#ff00d4)" title="Neon Cyberpunk"></button>
         <button class="skin-btn" type="button" data-skin="camo" style="background:linear-gradient(135deg,#4f6d3a,#26381c)" title="Rừng rậm"></button>
@@ -138,7 +143,8 @@
     </div>
 
     <script type="module">
-        import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+        import * as THREE from 'three';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x87ceeb);
@@ -151,10 +157,14 @@
         const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
         document.body.appendChild(renderer.domElement);
 
-        scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-        const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+        // Ánh sáng mạnh hơn để model GLB không bị tối
+        scene.add(new THREE.AmbientLight(0xffffff, 1.1));
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.9);
+        scene.add(hemiLight);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
         dirLight.position.set(10, 20, 10);
         scene.add(dirLight);
 
@@ -166,57 +176,64 @@
         scene.add(floor);
         scene.add(new THREE.GridHelper(100, 50, 0x000000, 0x555555));
 
-        // Cấu hình Skin súng
-        const SKINS = {
-            classic: {
-                body: { color: 0x2b2b2b, metalness: 0.4, roughness: 0.5, emissive: 0x000000 },
-                accent: { color: 0x555555, metalness: 0.6, roughness: 0.35, emissive: 0x000000 }
-            },
-            gold: {
-                body: { color: 0xffd700, metalness: 0.9, roughness: 0.2, emissive: 0x221600 },
-                accent: { color: 0x1a1a1a, metalness: 0.5, roughness: 0.4, emissive: 0x000000 }
-            },
-            neon: {
-                body: { color: 0x181828, metalness: 0.5, roughness: 0.3, emissive: 0x001a26 },
-                accent: { color: 0x00f5ff, metalness: 0.2, roughness: 0.2, emissive: 0x00b8cc }
-            },
-            camo: {
-                body: { color: 0x4f6d3a, metalness: 0.1, roughness: 0.85, emissive: 0x000000 },
-                accent: { color: 0x2c3e20, metalness: 0.1, roughness: 0.9, emissive: 0x000000 }
-            }
-        };
-
-        const bodyMat = new THREE.MeshStandardMaterial(SKINS.classic.body);
-        const accentMat = new THREE.MeshStandardMaterial(SKINS.classic.accent);
-
-        // Mô hình súng chi tiết hơn một chút (thân, nòng, tay cầm, điểm ngắm)
+        // Nhóm chứa khẩu súng gắn vào camera
         const gunGroup = new THREE.Group();
-        const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.65), bodyMat);
-        receiver.position.set(0.35, -0.3, -0.55);
-
-        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.42, 12), accentMat);
-        barrel.rotation.x = Math.PI / 2;
-        barrel.position.set(0.35, -0.26, -1.02);
-
-        const sight = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.12), accentMat);
-        sight.position.set(0.35, -0.18, -0.55);
-
-        const grip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 0.12), accentMat);
-        grip.rotation.x = 0.25;
-        grip.position.set(0.35, -0.45, -0.38);
-
-        gunGroup.add(receiver, barrel, sight, grip);
+        gunGroup.position.set(0.32, -0.32, -0.65);
         camera.add(gunGroup);
         scene.add(camera);
 
-        function applySkin(name) {
-            const skin = SKINS[name];
-            if (!skin) return;
-            bodyMat.setValues(skin.body);
-            bodyMat.needsUpdate = true;
-            accentMat.setValues(skin.accent);
-            accentMat.needsUpdate = true;
+        // Tải file Pistol .glb
+        const gunMeshes = [];
+        const originalMaterials = new Map();
+        const loader = new GLTFLoader();
+        const modelUrl = encodeURI('./Pistol by Zsky - 3To2e7sKmO.glb');
 
+        loader.load(
+            modelUrl,
+            (gltf) => {
+                const gunModel = gltf.scene;
+
+                // Tự động cân chỉnh kích thước súng cho vừa tay cầm
+                const box = new THREE.Box3().setFromObject(gunModel);
+                const size = box.getSize(new THREE.Vector3());
+                const maxDim = Math.max(size.x, size.y, size.z) || 1;
+                const scale = 0.55 / maxDim;
+                gunModel.scale.setScalar(scale);
+
+                // Căn giữa tâm model và xoay nòng hướng về phía trước
+                const center = box.getCenter(new THREE.Vector3());
+                gunModel.position.sub(center.multiplyScalar(scale));
+                gunModel.rotation.y = Math.PI; // Nếu nòng bị quay ngược lại, đổi thành 0
+
+                gunModel.traverse((child) => {
+                    if (child.isMesh) {
+                        gunMeshes.push(child);
+                        originalMaterials.set(child.uuid, child.material.clone());
+                    }
+                });
+
+                gunGroup.add(gunModel);
+            },
+            undefined,
+            (err) => console.error('Lỗi tải model súng GLB:', err)
+        );
+
+        const SKINS = {
+            original: null,
+            gold: { color: 0xffd700, metalness: 0.9, roughness: 0.2, emissive: 0x221600 },
+            neon: { color: 0x00f5ff, metalness: 0.4, roughness: 0.25, emissive: 0x005577 },
+            camo: { color: 0x4f6d3a, metalness: 0.1, roughness: 0.85, emissive: 0x000000 }
+        };
+
+        function applySkin(name) {
+            gunMeshes.forEach((mesh) => {
+                if (name === 'original') {
+                    const orig = originalMaterials.get(mesh.uuid);
+                    if (orig) mesh.material = orig;
+                } else if (SKINS[name]) {
+                    mesh.material = new THREE.MeshStandardMaterial(SKINS[name]);
+                }
+            });
             document.querySelectorAll('.skin-btn').forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.skin === name);
             });
@@ -282,7 +299,7 @@
 
         function shoot() {
             if (!started) return;
-            recoil = 0.22;
+            recoil = 0.16;
             raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
             const hits = raycaster.intersectObjects(targets);
             if (hits.length > 0) {
@@ -311,7 +328,6 @@
         btnJump.addEventListener('touchstart', (e) => { e.preventDefault(); jump(); }, { passive: false });
         btnJump.addEventListener('click', jump);
 
-        // Joystick ảo tròn 360 độ
         const joyBase = document.getElementById('joystickBase');
         const joyStick = document.getElementById('joystickStick');
         let joyTouchId = null;
@@ -392,6 +408,7 @@
         const forwardVec = new THREE.Vector3();
         const rightVec = new THREE.Vector3();
         const clock = new THREE.Clock();
+        const baseGunZ = -0.65;
 
         function animate() {
             requestAnimationFrame(animate);
@@ -417,9 +434,9 @@
                 }
 
                 if (recoil > 0) {
-                    gunGroup.position.z = recoil;
-                    recoil -= delta * 1.5;
-                    if (recoil < 0) { recoil = 0; gunGroup.position.z = 0; }
+                    gunGroup.position.z = baseGunZ + recoil;
+                    recoil -= delta * 1.4;
+                    if (recoil < 0) { recoil = 0; gunGroup.position.z = baseGunZ; }
                 }
             }
 
