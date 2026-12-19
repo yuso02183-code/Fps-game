@@ -31,21 +31,6 @@
             text-shadow: 2px 2px 4px #000; pointer-events: none; z-index: 5;
         }
 
-        #skinBar {
-            position: fixed; top: 12px; right: 16px;
-            display: flex; gap: 8px; z-index: 15;
-        }
-        .skin-btn {
-            width: 34px; height: 34px; border-radius: 50%;
-            border: 2px solid rgba(255, 255, 255, 0.7);
-            cursor: pointer; padding: 0;
-        }
-        .skin-btn.active {
-            border-color: #fff;
-            transform: scale(1.18);
-            box-shadow: 0 0 10px rgba(255, 255, 255, 0.9);
-        }
-
         #startBtn {
             position: fixed; top: 50%; left: 50%;
             transform: translate(-50%, -50%);
@@ -115,13 +100,6 @@
 <body>
     <div id="hud">Điểm: <span id="score">0</span></div>
 
-    <div id="skinBar" aria-label="Chọn skin súng">
-        <button class="skin-btn active" type="button" data-skin="original" style="background:#555" title="Gốc"></button>
-        <button class="skin-btn" type="button" data-skin="gold" style="background:linear-gradient(135deg,#ffd700,#b8860b)" title="Vàng hoàng gia"></button>
-        <button class="skin-btn" type="button" data-skin="neon" style="background:linear-gradient(135deg,#00f5ff,#ff00d4)" title="Neon Cyberpunk"></button>
-        <button class="skin-btn" type="button" data-skin="camo" style="background:linear-gradient(135deg,#4f6d3a,#26381c)" title="Rừng rậm"></button>
-    </div>
-
     <div id="crosshair"></div>
     <button id="startBtn" type="button">BẮT ĐẦU CHƠI (NGANG)</button>
 
@@ -176,12 +154,10 @@
         scene.add(new THREE.GridHelper(100, 50, 0x000000, 0x555555));
 
         const gunGroup = new THREE.Group();
-        gunGroup.position.set(0.22, -0.22, -0.26);
+        gunGroup.position.set(0.22, -0.22, -0.32);
         camera.add(gunGroup);
         scene.add(camera);
 
-        const gunMeshes = [];
-        const originalMaterials = new Map();
         const loader = new GLTFLoader();
         const modelUrl = './pistol.glb';
 
@@ -193,56 +169,18 @@
                 const box = new THREE.Box3().setFromObject(gunModel);
                 const size = box.getSize(new THREE.Vector3());
                 const maxDim = Math.max(size.x, size.y, size.z) || 1;
-                const scale = 2.1 / maxDim;
+                const scale = 3.15 / maxDim;
                 gunModel.scale.setScalar(scale);
 
                 const center = box.getCenter(new THREE.Vector3());
                 gunModel.position.sub(center.multiplyScalar(scale));
                 gunModel.rotation.y = Math.PI / 2 + 0.08;
 
-                gunModel.traverse((child) => {
-                    if (child.isMesh) {
-                        gunMeshes.push(child);
-                        originalMaterials.set(child.uuid, child.material.clone());
-                    }
-                });
-
                 gunGroup.add(gunModel);
             },
             undefined,
             (err) => console.error('Lỗi tải model súng GLB:', err)
         );
-
-        const SKINS = {
-            original: null,
-            gold: { color: 0xffd700, metalness: 0.9, roughness: 0.2, emissive: 0x221600 },
-            neon: { color: 0x00f5ff, metalness: 0.4, roughness: 0.25, emissive: 0x005577 },
-            camo: { color: 0x4f6d3a, metalness: 0.1, roughness: 0.85, emissive: 0x000000 }
-        };
-
-        function applySkin(name) {
-            gunMeshes.forEach((mesh) => {
-                if (name === 'original') {
-                    const orig = originalMaterials.get(mesh.uuid);
-                    if (orig) mesh.material = orig;
-                } else if (SKINS[name]) {
-                    mesh.material = new THREE.MeshStandardMaterial(SKINS[name]);
-                }
-            });
-            document.querySelectorAll('.skin-btn').forEach(btn => {
-                btn.classList.toggle('active', btn.dataset.skin === name);
-            });
-        }
-
-        document.querySelectorAll('.skin-btn').forEach(btn => {
-            const pick = (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                applySkin(btn.dataset.skin);
-            };
-            btn.addEventListener('touchstart', pick, { passive: false });
-            btn.addEventListener('click', pick);
-        });
 
         async function enterLandscapeFullscreen() {
             try {
@@ -403,7 +341,7 @@
         const forwardVec = new THREE.Vector3();
         const rightVec = new THREE.Vector3();
         const clock = new THREE.Clock();
-        const baseGunZ = -0.26;
+        const baseGunZ = -0.32;
 
         function animate() {
             requestAnimationFrame(animate);
