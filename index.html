@@ -176,7 +176,7 @@
         scene.add(new THREE.GridHelper(100, 50, 0x000000, 0x555555));
 
         const gunGroup = new THREE.Group();
-        gunGroup.position.set(0.32, -0.32, -0.65);
+        gunGroup.position.set(0.26, -0.28, -0.45);
         camera.add(gunGroup);
         scene.add(camera);
 
@@ -193,12 +193,12 @@
                 const box = new THREE.Box3().setFromObject(gunModel);
                 const size = box.getSize(new THREE.Vector3());
                 const maxDim = Math.max(size.x, size.y, size.z) || 1;
-                const scale = 0.55 / maxDim;
+                const scale = 1.25 / maxDim;
                 gunModel.scale.setScalar(scale);
 
                 const center = box.getCenter(new THREE.Vector3());
                 gunModel.position.sub(center.multiplyScalar(scale));
-                gunModel.rotation.y = Math.PI;
+                gunModel.rotation.y = Math.PI / 2;
 
                 gunModel.traverse((child) => {
                     if (child.isMesh) {
@@ -403,7 +403,7 @@
         const forwardVec = new THREE.Vector3();
         const rightVec = new THREE.Vector3();
         const clock = new THREE.Clock();
-        const baseGunZ = -0.65;
+        const baseGunZ = -0.45;
 
         function animate() {
             requestAnimationFrame(animate);
