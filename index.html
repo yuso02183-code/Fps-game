@@ -159,7 +159,6 @@
         camera.add(gunGroup);
         scene.add(camera);
 
-        // Tạo texture tia lửa mềm bằng Canvas 2D
         function createFlashTexture() {
             const canvas = document.createElement('canvas');
             canvas.width = 256;
@@ -167,7 +166,6 @@
             const ctx = canvas.getContext('2d');
             ctx.clearRect(0, 0, 256, 256);
 
-            // Glow tròn ở tâm
             const radial = ctx.createRadialGradient(128, 128, 4, 128, 128, 92);
             radial.addColorStop(0, 'rgba(255, 255, 255, 1)');
             radial.addColorStop(0.25, 'rgba(255, 235, 120, 0.95)');
@@ -176,7 +174,6 @@
             ctx.fillStyle = radial;
             ctx.fillRect(0, 0, 256, 256);
 
-            // Các cánh lửa nhọn tỏa ra
             ctx.save();
             ctx.translate(128, 128);
             const spikes = [
@@ -213,6 +210,7 @@
 
         const flashTex = createFlashTexture();
         const flashGroup = new THREE.Group();
+        flashGroup.position.set(0, 0.06, -0.42);
         flashGroup.visible = false;
 
         const flashMat = new THREE.MeshBasicMaterial({
@@ -224,11 +222,11 @@
             side: THREE.DoubleSide
         });
 
-        const flashPlaneA = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), flashMat);
+        const flashPlaneA = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), flashMat);
         flashPlaneA.rotation.y = Math.PI / 2;
         flashGroup.add(flashPlaneA);
 
-        const flashPlaneB = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), flashMat);
+        const flashPlaneB = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), flashMat);
         flashPlaneB.rotation.x = Math.PI / 2;
         flashGroup.add(flashPlaneB);
 
@@ -256,13 +254,6 @@
                 gunModel.rotation.y = Math.PI / 2 + 0.08;
 
                 gunGroup.add(gunModel);
-
-                // Căn lửa bám theo đầu nòng sau khi scale
-                const scaledBox = new THREE.Box3().setFromObject(gunModel);
-                const muzzleZ = scaledBox.min.z - 0.04;
-                const muzzleY = scaledBox.max.y * 0.65;
-                const muzzleX = (scaledBox.min.x + scaledBox.max.x) * 0.5;
-                flashGroup.position.set(muzzleX, muzzleY, muzzleZ);
             },
             undefined,
             (err) => console.error('Lỗi tải model súng GLB:', err)
@@ -277,7 +268,7 @@
             if (!AudioCtx) return;
             try {
                 if (!audioCtx) audioCtx = new AudioCtx();
-                const res = await fetch('./shoot.mp3?v=12');
+                const res = await fetch('./shoot.mp3?v=13');
                 const arr = await res.arrayBuffer();
                 shootBuffer = await audioCtx.decodeAudioData(arr);
             } catch (err) {
