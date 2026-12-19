@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Mini FPS 3D - Landscape Joystick</title>
+    <title>Mini FPS 3D - Skin & Joystick</title>
     <style>
         html, body {
             margin: 0; padding: 0; width: 100%; height: 100%;
@@ -29,6 +29,22 @@
             position: fixed; top: 14px; left: 18px;
             color: #fff; font-size: 20px; font-weight: bold;
             text-shadow: 2px 2px 4px #000; pointer-events: none; z-index: 5;
+        }
+
+        /* Thanh chọn Skin súng góc trên phải */
+        #skinBar {
+            position: fixed; top: 12px; right: 16px;
+            display: flex; gap: 8px; z-index: 15;
+        }
+        .skin-btn {
+            width: 34px; height: 34px; border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.7);
+            cursor: pointer; padding: 0;
+        }
+        .skin-btn.active {
+            border-color: #fff;
+            transform: scale(1.18);
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.9);
         }
 
         #startBtn {
@@ -93,6 +109,14 @@
 </head>
 <body>
     <div id="hud">Điểm: <span id="score">0</span></div>
+
+    <div id="skinBar" aria-label="Chọn skin súng">
+        <button class="skin-btn active" type="button" data-skin="classic" style="background:#2b2b2b" title="Đen cổ điển"></button>
+        <button class="skin-btn" type="button" data-skin="gold" style="background:linear-gradient(135deg,#ffd700,#b8860b)" title="Vàng hoàng gia"></button>
+        <button class="skin-btn" type="button" data-skin="neon" style="background:linear-gradient(135deg,#00f5ff,#ff00d4)" title="Neon Cyberpunk"></button>
+        <button class="skin-btn" type="button" data-skin="camo" style="background:linear-gradient(135deg,#4f6d3a,#26381c)" title="Rừng rậm"></button>
+    </div>
+
     <div id="crosshair"></div>
     <button id="startBtn" type="button">BẮT ĐẦU CHƠI (NGANG)</button>
 
@@ -129,8 +153,8 @@
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         document.body.appendChild(renderer.domElement);
 
-        scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-        const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+        scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
         dirLight.position.set(10, 20, 10);
         scene.add(dirLight);
 
@@ -142,15 +166,71 @@
         scene.add(floor);
         scene.add(new THREE.GridHelper(100, 50, 0x000000, 0x555555));
 
+        // Cấu hình Skin súng
+        const SKINS = {
+            classic: {
+                body: { color: 0x2b2b2b, metalness: 0.4, roughness: 0.5, emissive: 0x000000 },
+                accent: { color: 0x555555, metalness: 0.6, roughness: 0.35, emissive: 0x000000 }
+            },
+            gold: {
+                body: { color: 0xffd700, metalness: 0.9, roughness: 0.2, emissive: 0x221600 },
+                accent: { color: 0x1a1a1a, metalness: 0.5, roughness: 0.4, emissive: 0x000000 }
+            },
+            neon: {
+                body: { color: 0x181828, metalness: 0.5, roughness: 0.3, emissive: 0x001a26 },
+                accent: { color: 0x00f5ff, metalness: 0.2, roughness: 0.2, emissive: 0x00b8cc }
+            },
+            camo: {
+                body: { color: 0x4f6d3a, metalness: 0.1, roughness: 0.85, emissive: 0x000000 },
+                accent: { color: 0x2c3e20, metalness: 0.1, roughness: 0.9, emissive: 0x000000 }
+            }
+        };
+
+        const bodyMat = new THREE.MeshStandardMaterial(SKINS.classic.body);
+        const accentMat = new THREE.MeshStandardMaterial(SKINS.classic.accent);
+
+        // Mô hình súng chi tiết hơn một chút (thân, nòng, tay cầm, điểm ngắm)
         const gunGroup = new THREE.Group();
-        const barrel = new THREE.Mesh(
-            new THREE.BoxGeometry(0.15, 0.18, 0.8),
-            new THREE.MeshStandardMaterial({ color: 0x222222 })
-        );
-        barrel.position.set(0.35, -0.3, -0.6);
-        gunGroup.add(barrel);
+        const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.18, 0.65), bodyMat);
+        receiver.position.set(0.35, -0.3, -0.55);
+
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.42, 12), accentMat);
+        barrel.rotation.x = Math.PI / 2;
+        barrel.position.set(0.35, -0.26, -1.02);
+
+        const sight = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.12), accentMat);
+        sight.position.set(0.35, -0.18, -0.55);
+
+        const grip = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.24, 0.12), accentMat);
+        grip.rotation.x = 0.25;
+        grip.position.set(0.35, -0.45, -0.38);
+
+        gunGroup.add(receiver, barrel, sight, grip);
         camera.add(gunGroup);
         scene.add(camera);
+
+        function applySkin(name) {
+            const skin = SKINS[name];
+            if (!skin) return;
+            bodyMat.setValues(skin.body);
+            bodyMat.needsUpdate = true;
+            accentMat.setValues(skin.accent);
+            accentMat.needsUpdate = true;
+
+            document.querySelectorAll('.skin-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.skin === name);
+            });
+        }
+
+        document.querySelectorAll('.skin-btn').forEach(btn => {
+            const pick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                applySkin(btn.dataset.skin);
+            };
+            btn.addEventListener('touchstart', pick, { passive: false });
+            btn.addEventListener('click', pick);
+        });
 
         async function enterLandscapeFullscreen() {
             try {
@@ -235,7 +315,7 @@
         const joyBase = document.getElementById('joystickBase');
         const joyStick = document.getElementById('joystickStick');
         let joyTouchId = null;
-        let joyVec = { x: 0, y: 0 }; // x: trái/phải, y: tới/lui (-1 là tới)
+        let joyVec = { x: 0, y: 0 };
         const maxRadius = 40;
 
         function updateJoystick(clientX, clientY) {
@@ -269,7 +349,6 @@
             updateJoystick(t.clientX, t.clientY);
         }, { passive: false });
 
-        // Vuốt xoay camera (bỏ qua joystick và nút)
         let lookTouchId = null;
         let lastX = 0, lastY = 0;
 
@@ -325,11 +404,8 @@
                 forwardVec.normalize();
                 rightVec.crossVectors(forwardVec, camera.up).normalize();
 
-                const moveForward = -joyVec.y;
-                const moveRight = joyVec.x;
-
-                camera.position.addScaledVector(forwardVec, moveForward * speed);
-                camera.position.addScaledVector(rightVec, moveRight * speed);
+                camera.position.addScaledVector(forwardVec, -joyVec.y * speed);
+                camera.position.addScaledVector(rightVec, joyVec.x * speed);
 
                 camera.position.y += velocityY;
                 if (camera.position.y > 2) {
@@ -342,4 +418,21 @@
 
                 if (recoil > 0) {
                     gunGroup.position.z = recoil;
-                    
+                    recoil -= delta * 1.5;
+                    if (recoil < 0) { recoil = 0; gunGroup.position.z = 0; }
+                }
+            }
+
+            targets.forEach(t => { t.rotation.y += 0.02; });
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
