@@ -214,7 +214,6 @@
 
         const flashTex = createFlashTexture();
         const flashGroup = new THREE.Group();
-        // Khớp nòng súng & hạ nhẹ/ra xa theo góc ngắm mới
         flashGroup.position.set(-0.27, -0.08, -0.58);
         flashGroup.visible = false;
 
@@ -256,7 +255,6 @@
 
                 const center = box.getCenter(new THREE.Vector3());
                 gunModel.position.sub(center.multiplyScalar(scale));
-                // Bớt xoay quá tay sang trái để nòng hướng thẳng hơn về tâm
                 gunModel.rotation.y = Math.PI / 2;
 
                 gunGroup.add(gunModel);
@@ -265,7 +263,6 @@
             (err) => console.error('Lỗi tải model súng GLB:', err)
         );
 
-        // Nạp map ./italy.glb đã upload lên repo
         loader.load(
             './italy.glb?v=1',
             (gltf) => {
@@ -520,4 +517,8 @@
                     gunGroup.position.z = baseGunPos.z + recoil;
                     gunGroup.rotation.x = baseGunRot.x + recoil * 0.45;
                     recoil -= delta * 0.8;
-            
+                    if (recoil < 0) {
+                        recoil = 0;
+                        gunGroup.position.z = baseGunPos.z;
+                        gunGroup.rotation.x = baseGunRot.x;
+         
