@@ -1,198 +1,253 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Mini FPS 3D - Pistol GLB</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>FPS Game</title>
     <style>
-        html, body {
-            margin: 0; padding: 0; width: 100%; height: 100%;
-            overflow: hidden; font-family: Arial, sans-serif;
-            user-select: none; -webkit-user-select: none; touch-action: none;
-            background: #111;
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
         }
-        canvas { position: fixed; top: 0; left: 0; z-index: 1; }
-
+        body {
+            overflow: hidden;
+            background: #111;
+            font-family: system-ui, -apple-system, sans-serif;
+            color: #fff;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
         #crosshair {
-            position: fixed; top: 50%; left: 50%;
-            width: 24px; height: 24px;
-            border: 2px solid #00ff00; border-radius: 50%;
-            transform: translate(-50%, -50%); pointer-events: none; z-index: 5;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 18px;
+            height: 18px;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 10;
+        }
+        #crosshair::before, #crosshair::after {
+            content: '';
+            position: absolute;
+            background: rgba(0, 255, 128, 0.9);
+            box-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+        }
+        #crosshair::before {
+            top: 50%; left: 0; width: 100%; height: 2px; transform: translateY(-50%);
         }
         #crosshair::after {
-            content: ''; position: absolute; top: 50%; left: 50%;
-            width: 4px; height: 4px; background: #00ff00;
-            border-radius: 50%; transform: translate(-50%, -50%);
+            left: 50%; top: 0; height: 100%; width: 2px; transform: translateX(-50%);
         }
-
         #hud {
-            position: fixed; top: 14px; left: 18px;
-            color: #fff; font-size: 20px; font-weight: bold;
-            text-shadow: 2px 2px 4px #000; pointer-events: none; z-index: 5;
-        }
-
-        #startBtn {
-            position: fixed; top: 50%; left: 50%;
-            transform: translate(-50%, -50%);
-            padding: 16px 32px; font-size: 18px; font-weight: bold;
-            border: none; border-radius: 12px;
-            background: #00c853; color: #fff; z-index: 30;
-        }
-
-        #rotateGate {
-            display: none; position: fixed; inset: 0; z-index: 40;
-            background: rgba(12, 16, 22, 0.96); color: #fff;
-            flex-direction: column; align-items: center; justify-content: center;
-            text-align: center; padding: 24px; gap: 14px;
-        }
-        #rotateGate button {
-            padding: 12px 22px; font-size: 16px; font-weight: bold;
-            border: none; border-radius: 10px; background: #00c853; color: #fff;
-        }
-        @media (orientation: portrait) {
-            #rotateGate { display: flex; }
-        }
-
-        #joystickBase {
-            position: fixed; left: 32px; bottom: 28px;
-            width: 132px; height: 132px; border-radius: 50%;
-            background: rgba(255, 255, 255, 0.14);
-            border: 2px solid rgba(255, 255, 255, 0.45);
-            z-index: 12;
-        }
-        #joystickStick {
-            position: absolute; left: 50%; top: 50%;
-            width: 56px; height: 56px; border-radius: 50%;
-            transform: translate(-50%, -50%);
-            background: rgba(255, 255, 255, 0.55);
-            border: 2px solid #fff;
+            position: fixed;
+            top: 12px;
+            left: 16px;
+            font-size: 15px;
+            font-weight: 700;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+            z-index: 10;
             pointer-events: none;
         }
-
+        #joystick-zone {
+            position: fixed;
+            left: 24px;
+            bottom: 24px;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.12);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #joystick-knob {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.5);
+            pointer-events: none;
+        }
         #actions {
-            position: fixed; right: 28px; bottom: 28px;
-            display: flex; align-items: flex-end; gap: 16px; z-index: 12;
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            display: flex;
+            gap: 14px;
+            z-index: 20;
+            align-items: flex-end;
         }
-        .act-btn {
-            border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.8);
-            color: #fff; font-weight: bold;
-            display: flex; align-items: center; justify-content: center;
+        .btn {
+            border: 2px solid rgba(255,255,255,0.45);
+            color: #fff;
+            font-weight: 700;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
         }
-        #btnJump {
-            width: 68px; height: 68px; font-size: 14px;
-            background: rgba(0, 122, 255, 0.78);
+        #btn-jump {
+            width: 64px;
+            height: 64px;
+            font-size: 13px;
+            background: rgba(30, 144, 255, 0.45);
         }
-        #btnFire {
-            width: 92px; height: 92px; font-size: 18px;
-            background: rgba(255, 59, 48, 0.86);
+        #btn-shoot {
+            width: 84px;
+            height: 84px;
+            font-size: 15px;
+            background: rgba(255, 70, 50, 0.65);
+        }
+        #btn-shoot:active, #btn-jump:active {
+            transform: scale(0.92);
+        }
+        #rotate-hint {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.92);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            z-index: 100;
+            padding: 20px;
+            font-size: 18px;
+        }
+        @media (orientation: portrait) {
+            #rotate-hint { display: flex; }
         }
     </style>
 
     <script type="importmap">
         {
             "imports": {
-                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
             }
         }
     </script>
 </head>
 <body>
-    <div id="hud">Điểm: <span id="score">0</span></div>
-
+    <div id="hud">ĐIỂM: <span id="score">0</span></div>
     <div id="crosshair"></div>
-    <button id="startBtn" type="button">BẮT ĐẦU CHƠI (NGANG)</button>
-
-    <div id="rotateGate">
-        <div style="font-size: 24px; font-weight: bold;">Hãy xoay ngang điện thoại</div>
-        <div style="font-size: 15px; opacity: 0.85; max-width: 320px;">
-            Game chỉ hỗ trợ chế độ ngang để dùng joystick và ngắm bắn. Nếu đã tắt khóa xoay dọc, bấm nút bên dưới.
-        </div>
-        <button id="forceLandscapeBtn" type="button">Thử khóa ngang</button>
-    </div>
-
-    <div id="joystickBase">
-        <div id="joystickStick"></div>
-    </div>
-
+    <div id="joystick-zone"><div id="joystick-knob"></div></div>
     <div id="actions">
-        <button class="act-btn" id="btnJump" type="button">NHẢY</button>
-        <button class="act-btn" id="btnFire" type="button">BẮN</button>
+        <button id="btn-jump" class="btn">NHẢY</button>
+        <button id="btn-shoot" class="btn">BẮN</button>
     </div>
+    <div id="rotate-hint">Xoay ngang điện thoại để chơi FPS</div>
 
     <script type="module">
         import * as THREE from 'three';
         import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+        // === CẤU HÌNH NHANH (chỉ cần sửa ở đây nếu muốn căn lại) ===
+        const GUN_BASE_POS = new THREE.Vector3(0.24, -0.18, -0.34);
+        // (pitch lên/xuống, yaw trái/phải, roll nghiêng trái/phải)
+        const GUN_BASE_ROT = new THREE.Euler(0.01, 0.04, 0.08);
+        // Vị trí tia lửa tính theo nòng súng bên trong gunGroup
+        const FLASH_POS = new THREE.Vector3(-0.27, -0.08, -0.58);
+        // ============================================================
+
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x87ceeb);
-        scene.fog = new THREE.Fog(0x87ceeb, 0, 100);
+        scene.background = new THREE.Color(0x87b6d9);
+        scene.fog = new THREE.Fog(0x87b6d9, 25, 140);
 
-        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.05, 1000);
-        camera.position.y = 2;
+        const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.05, 500);
         camera.rotation.order = 'YXZ';
+        camera.position.set(0, 2, 10);
+        scene.add(camera);
 
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         document.body.appendChild(renderer.domElement);
 
-        scene.add(new THREE.AmbientLight(0xffffff, 1.1));
-        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.9);
+        // Ánh sáng
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x555555, 1.2);
+        hemiLight.position.set(0, 50, 0);
         scene.add(hemiLight);
-        const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
-        dirLight.position.set(10, 20, 10);
+
+        const dirLight = new THREE.DirectionalLight(0xfff5e0, 1.2);
+        dirLight.position.set(20, 40, 25);
         scene.add(dirLight);
 
+        // Sàn mặc định & lưới (sẽ tự ẩn khi italy.glb load xong)
         const floor = new THREE.Mesh(
-            new THREE.PlaneGeometry(100, 100),
-            new THREE.MeshStandardMaterial({ color: 0x3a3f44 })
+            new THREE.PlaneGeometry(120, 120),
+            new THREE.MeshStandardMaterial({ color: 0x4b5563 })
         );
         floor.rotation.x = -Math.PI / 2;
         scene.add(floor);
-        scene.add(new THREE.GridHelper(100, 50, 0x000000, 0x555555));
 
-        const gunGroup = new THREE.Group();
-        const baseGunPos = new THREE.Vector3(0.24, -0.18, -0.34);
-        gunGroup.position.copy(baseGunPos);
-        camera.add(gunGroup);
-        scene.add(camera);
+        const grid = new THREE.GridHelper(120, 40, 0x9ca3af, 0x374151);
+        scene.add(grid);
 
-        function createFlashTexture() {
-            const canvas = document.createElement('canvas');
-            canvas.width = 256;
-            canvas.height = 256;
-            const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, 256, 256);
-
-            const radial = ctx.createRadialGradient(128, 128, 4, 128, 128, 92);
-            radial.addColorStop(0, 'rgba(255, 255, 255, 1)');
-            radial.addColorStop(0.25, 'rgba(255, 235, 120, 0.95)');
-            radial.addColorStop(0.6, 'rgba(255, 120, 0, 0.45)');
-            radial.addColorStop(1, 'rgba(255, 60, 0, 0)');
-            ctx.fillStyle = radial;
-            ctx.fillRect(0, 0, 256, 256);
-
-            ctx.save();
-            ctx.translate(128, 128);
-            const spikes = [
-                { angle: 0, len: 118, w: 22 },
-                { angle: 0.55, len: 74, w: 15 },
-                { angle: -0.55, len: 74, w: 15 },
-                { angle: 1.57, len: 68, w: 16 },
-                { angle: -1.57, len: 68, w: 16 },
-                { angle: 2.5, len: 62, w: 13 },
-                { angle: -2.5, len: 62, w: 13 }
+        // Bia tập bắn
+        const targets = [];
+        const targetMat = new THREE.MeshStandardMaterial({ color: 0xef4444 });
+        function spawnTargets() {
+            const positions = [
+                [0, 1.8, -14],
+                [-6, 1.8, -18],
+                [6, 1.8, -18],
+                [0, 2.2, -26]
             ];
-            for (const sp of spikes) {
+            positions.forEach(([x, y, z]) => {
+                const t = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.8, 0.4), targetMat.clone());
+                t.position.set(x, y, z);
+                scene.add(t);
+                targets.push(t);
+            });
+        }
+        spawnTargets();
+
+        // Gun group gắn vào camera
+        const gunGroup = new THREE.Group();
+        gunGroup.position.copy(GUN_BASE_POS);
+        gunGroup.rotation.copy(GUN_BASE_ROT);
+        camera.add(gunGroup);
+
+        // Tạo texture tia lửa
+        function createFlashTexture() {
+            const size = 128;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            ctx.translate(size / 2, size / 2);
+
+            const spikes = [
+                { a: 0, len: 60, w: 12 },
+                { a: 0.7, len: 46, w: 10 },
+                { a: 1.5, len: 55, w: 11 },
+                { a: 2.3, len: 44, w: 9 },
+                { a: 3.1, len: 58, w: 12 },
+                { a: 3.9, len: 45, w: 9 },
+                { a: 4.7, len: 54, w: 11 },
+                { a: 5.5, len: 42, w: 9 }
+            ];
+
+            const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 48);
+            grad.addColorStop(0, 'rgba(255,255,220,1)');
+            grad.addColorStop(0.4, 'rgba(255,190,60,0.95)');
+            grad.addColorStop(1, 'rgba(255,80,0,0)');
+            ctx.fillStyle = grad;
+
+            spikes.forEach((sp) => {
                 ctx.save();
-                ctx.rotate(sp.angle);
-                const grad = ctx.createLinearGradient(0, 0, 0, -sp.len);
-                grad.addColorStop(0, 'rgba(255, 255, 240, 0.98)');
-                grad.addColorStop(0.45, 'rgba(255, 180, 30, 0.85)');
-                grad.addColorStop(1, 'rgba(255, 70, 0, 0)');
-                ctx.fillStyle = grad;
+                ctx.rotate(sp.a);
                 ctx.beginPath();
                 ctx.moveTo(-sp.w, 8);
                 ctx.lineTo(0, -sp.len);
@@ -200,8 +255,7 @@
                 ctx.closePath();
                 ctx.fill();
                 ctx.restore();
-            }
-            ctx.restore();
+            });
 
             const tex = new THREE.CanvasTexture(canvas);
             tex.colorSpace = THREE.SRGBColorSpace;
@@ -210,7 +264,7 @@
 
         const flashTex = createFlashTexture();
         const flashGroup = new THREE.Group();
-        flashGroup.position.set(-0.27, -0.08, -0.6);
+        flashGroup.position.copy(FLASH_POS);
         flashGroup.visible = false;
 
         const flashMat = new THREE.MeshBasicMaterial({
@@ -222,289 +276,241 @@
             side: THREE.DoubleSide
         });
 
-        const flashPlaneA = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), flashMat);
+        const flashPlaneA = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), flashMat);
         flashPlaneA.rotation.y = Math.PI / 2;
         flashGroup.add(flashPlaneA);
 
-        const flashPlaneB = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.24), flashMat);
+        const flashPlaneB = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), flashMat);
         flashPlaneB.rotation.x = Math.PI / 2;
         flashGroup.add(flashPlaneB);
 
-        const flashLight = new THREE.PointLight(0xffb347, 5, 3.5);
+        const flashLight = new THREE.PointLight(0xffb347, 3, 5);
         flashGroup.add(flashLight);
 
         gunGroup.add(flashGroup);
 
+        // Loader dùng chung
         const loader = new GLTFLoader();
-        const modelUrl = './pistol.glb';
 
+        // Load súng ./pistol.glb
         loader.load(
-            modelUrl,
+            './pistol.glb',
             (gltf) => {
-                const gunModel = gltf.scene;
-
-                const box = new THREE.Box3().setFromObject(gunModel);
-                const size = box.getSize(new THREE.Vector3());
-                const maxDim = Math.max(size.x, size.y, size.z) || 1;
-                const scale = 3.15 / maxDim;
-                gunModel.scale.setScalar(scale);
-
-                const center = box.getCenter(new THREE.Vector3());
-                gunModel.position.sub(center.multiplyScalar(scale));
-                gunModel.rotation.y = Math.PI / 2 + 0.08;
-
-                gunGroup.add(gunModel);
+                const pistol = gltf.scene;
+                pistol.traverse((child) => {
+                    if (child.isMesh && child.material && child.material.map) {
+                        child.material.map.colorSpace = THREE.SRGBColorSpace;
+                    }
+                });
+                gunGroup.add(pistol);
             },
             undefined,
-            (err) => console.error('Lỗi tải model súng GLB:', err)
+            (err) => console.warn('Không tải được pistol.glb:', err)
         );
 
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        let audioCtx = null;
-        let shootBuffer = null;
-        let currentShootSource = null;
-
-        async function loadShootAudio() {
-            if (!AudioCtx) return;
-            try {
-                if (!audioCtx) audioCtx = new AudioCtx();
-                const res = await fetch('./shoot.mp3?v=13');
-                const arr = await res.arrayBuffer();
-                shootBuffer = await audioCtx.decodeAudioData(arr);
-            } catch (err) {
-                console.error('Lỗi tải âm thanh bắn:', err);
+        // Load map ./italy.glb (nếu đã upload lên repo)
+        const mapColliders = [];
+        loader.load(
+            './italy.glb',
+            (gltf) => {
+                const mapModel = gltf.scene;
+                mapModel.scale.setScalar(1);
+                mapModel.traverse((child) => {
+                    if (child.isMesh) {
+                        if (child.material && child.material.map) {
+                            child.material.map.colorSpace = THREE.SRGBColorSpace;
+                        }
+                        mapColliders.push(child);
+                    }
+                });
+                const box = new THREE.Box3().setFromObject(mapModel);
+                mapModel.position.y -= box.min.y;
+                scene.add(mapModel);
+                floor.visible = false;
+                grid.visible = false;
+            },
+            undefined,
+            () => {
+                // Chưa có italy.glb thì giữ nguyên sàn lưới cũ
             }
-        }
-        loadShootAudio();
+        );
 
-        function playShootSound() {
-            if (!audioCtx || !shootBuffer) return;
-            if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-            if (currentShootSource) {
-                try { currentShootSource.stop(); } catch (_) {}
-                currentShootSource.disconnect();
-            }
-            const src = audioCtx.createBufferSource();
-            src.buffer = shootBuffer;
-            src.connect(audioCtx.destination);
-            src.onended = () => {
-                if (currentShootSource === src) currentShootSource = null;
-            };
-            currentShootSource = src;
-            src.start(0);
-        }
+        // Âm thanh bắn
+        const shootSound = new Audio('./shoot.mp3');
+        shootSound.volume = 0.7;
 
-        async function enterLandscapeFullscreen() {
-            try {
-                if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-                    await document.documentElement.requestFullscreen();
-                }
-            } catch (_) {}
-            try {
-                if (screen.orientation && screen.orientation.lock) {
-                    await screen.orientation.lock('landscape');
-                }
-            } catch (_) {}
-        }
-
-        let started = false;
-        const startBtn = document.getElementById('startBtn');
-        const forceLandscapeBtn = document.getElementById('forceLandscapeBtn');
-
-        async function startGame() {
-            if (audioCtx && audioCtx.state === 'suspended') {
-                try { await audioCtx.resume(); } catch (_) {}
-            }
-            if (!shootBuffer) loadShootAudio();
-            await enterLandscapeFullscreen();
-            started = true;
-            startBtn.style.display = 'none';
-        }
-
-        startBtn.addEventListener('click', startGame);
-        forceLandscapeBtn.addEventListener('click', enterLandscapeFullscreen);
-
-        const targets = [];
         let score = 0;
         const scoreEl = document.getElementById('score');
-
-        function spawnTarget() {
-            const target = new THREE.Mesh(
-                new THREE.BoxGeometry(1.6, 1.6, 1.6),
-                new THREE.MeshStandardMaterial({ color: 0xff3b30 })
-            );
-            target.position.set(
-                (Math.random() - 0.5) * 36,
-                1.2 + Math.random() * 3.5,
-                -10 - Math.random() * 28
-            );
-            scene.add(target);
-            targets.push(target);
-        }
-        for (let i = 0; i < 6; i++) spawnTarget();
-
         const raycaster = new THREE.Raycaster();
-        let recoil = 0;
+        let recoilKick = 0;
         let flashTimer = 0;
 
         function shoot() {
-            if (!started) return;
-            recoil = 0.08;
-            flashTimer = 0.045;
+            recoilKick = Math.min(recoilKick + 0.045, 0.12);
             flashGroup.visible = true;
-            flashPlaneA.rotation.x = Math.random() * Math.PI * 2;
-            flashPlaneB.rotation.z = Math.random() * Math.PI * 2;
-            const s = 0.75 + Math.random() * 0.45;
-            flashGroup.scale.set(s, s, s);
+            flashGroup.rotation.z = Math.random() * Math.PI * 2;
+            flashTimer = 0.065;
 
-            playShootSound();
+            shootSound.currentTime = 0;
+            shootSound.play().catch(() => {});
+
             raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-            const hits = raycaster.intersectObjects(targets);
+            const hits = raycaster.intersectObjects(targets, false);
             if (hits.length > 0) {
                 const hit = hits[0].object;
-                scene.remove(hit);
-                targets.splice(targets.indexOf(hit), 1);
                 score += 10;
                 scoreEl.textContent = score;
-                spawnTarget();
+                hit.position.set((Math.random() - 0.5) * 16, 1.5 + Math.random() * 1.5, -14 - Math.random() * 14);
             }
         }
 
-        let velocityY = 0;
-        let canJump = true;
-        function jump() {
-            if (started && canJump) {
-                velocityY = 0.2;
-                canJump = false;
-            }
-        }
+        // Điều khiển cảm ứng: Joystick tròn bên trái
+        const joyZone = document.getElementById('joystick-zone');
+        const joyKnob = document.getElementById('joystick-knob');
+        let joyId = null;
+        let moveX = 0;
+        let moveY = 0;
 
-        const btnFire = document.getElementById('btnFire');
-        const btnJump = document.getElementById('btnJump');
-        btnFire.addEventListener('touchstart', (e) => { e.preventDefault(); shoot(); }, { passive: false });
-        btnFire.addEventListener('click', shoot);
-        btnJump.addEventListener('touchstart', (e) => { e.preventDefault(); jump(); }, { passive: false });
-        btnJump.addEventListener('click', jump);
-
-        const joyBase = document.getElementById('joystickBase');
-        const joyStick = document.getElementById('joystickStick');
-        let joyTouchId = null;
-        let joyVec = { x: 0, y: 0 };
-        const maxRadius = 40;
-
-        function updateJoystick(clientX, clientY) {
-            const rect = joyBase.getBoundingClientRect();
+        function updateJoystick(touch) {
+            const rect = joyZone.getBoundingClientRect();
             const cx = rect.left + rect.width / 2;
             const cy = rect.top + rect.height / 2;
-            let dx = clientX - cx;
-            let dy = clientY - cy;
+            const maxDist = rect.width / 2;
+            let dx = touch.clientX - cx;
+            let dy = touch.clientY - cy;
             const dist = Math.hypot(dx, dy);
-            if (dist > maxRadius) {
-                dx = (dx / dist) * maxRadius;
-                dy = (dy / dist) * maxRadius;
+            if (dist > maxDist) {
+                dx = (dx / dist) * maxDist;
+                dy = (dy / dist) * maxDist;
             }
-            joyStick.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-            joyVec.x = dx / maxRadius;
-            joyVec.y = dy / maxRadius;
+            joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+            moveX = dx / maxDist;
+            moveY = dy / maxDist;
         }
 
-        function resetJoystick() {
-            joyTouchId = null;
-            joyVec.x = 0;
-            joyVec.y = 0;
-            joyStick.style.transform = 'translate(-50%, -50%)';
-        }
-
-        joyBase.addEventListener('touchstart', (e) => {
-            e.preventDefault();
-            if (joyTouchId !== null) return;
+        joyZone.addEventListener('touchstart', (e) => {
+            if (joyId !== null) return;
             const t = e.changedTouches[0];
-            joyTouchId = t.identifier;
-            updateJoystick(t.clientX, t.clientY);
-        }, { passive: false });
+            joyId = t.identifier;
+            updateJoystick(t);
+        });
+        joyZone.addEventListener('touchmove', (e) => {
+            for (const t of e.changedTouches) {
+                if (t.identifier === joyId) updateJoystick(t);
+            }
+        });
+        joyZone.addEventListener('touchend', (e) => {
+            for (const t of e.changedTouches) {
+                if (t.identifier === joyId) {
+                    joyId = null;
+                    moveX = 0;
+                    moveY = 0;
+                    joyKnob.style.transform = 'translate(0px, 0px)';
+                }
+            }
+        });
 
-        let lookTouchId = null;
-        let lastX = 0, lastY = 0;
+        // Điều khiển góc nhìn: vuốt nửa phải màn hình
+        let lookId = null;
+        let lastLookX = 0;
+        let lastLookY = 0;
+        let yaw = 0;
+        let pitch = 0;
 
         window.addEventListener('touchstart', (e) => {
-            if (!started) return;
             for (const t of e.changedTouches) {
-                if (t.target.closest('button') || t.target.closest('#joystickBase')) continue;
-                if (lookTouchId === null && t.identifier !== joyTouchId) {
-                    lookTouchId = t.identifier;
-                    lastX = t.clientX;
-                    lastY = t.clientY;
-                    break;
+                if (t.clientX > window.innerWidth * 0.45 && lookId === null && !t.target.closest('button')) {
+                    lookId = t.identifier;
+                    lastLookX = t.clientX;
+                    lastLookY = t.clientY;
                 }
             }
-        }, { passive: true });
-
+        });
         window.addEventListener('touchmove', (e) => {
             for (const t of e.changedTouches) {
-                if (t.identifier === joyTouchId) {
-                    updateJoystick(t.clientX, t.clientY);
-                } else if (started && t.identifier === lookTouchId) {
-                    const dx = t.clientX - lastX;
-                    const dy = t.clientY - lastY;
-                    lastX = t.clientX;
-                    lastY = t.clientY;
-                    camera.rotation.y -= dx * 0.007;
-                    camera.rotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, camera.rotation.x - dy * 0.007));
+                if (t.identifier === lookId) {
+                    const dx = t.clientX - lastLookX;
+                    const dy = t.clientY - lastLookY;
+                    lastLookX = t.clientX;
+                    lastLookY = t.clientY;
+                    yaw -= dx * 0.0045;
+                    pitch = Math.max(-Math.PI / 2.3, Math.min(Math.PI / 2.3, pitch - dy * 0.0045));
+                    camera.rotation.y = yaw;
+                    camera.rotation.x = pitch;
                 }
             }
-        }, { passive: true });
-
-        function releaseTouches(e) {
+        });
+        window.addEventListener('touchend', (e) => {
             for (const t of e.changedTouches) {
-                if (t.identifier === joyTouchId) resetJoystick();
-                if (t.identifier === lookTouchId) lookTouchId = null;
+                if (t.identifier === lookId) lookId = null;
             }
-        }
-        window.addEventListener('touchend', releaseTouches, { passive: true });
-        window.addEventListener('touchcancel', releaseTouches, { passive: true });
+        });
 
-        const forwardVec = new THREE.Vector3();
-        const rightVec = new THREE.Vector3();
+        // Nút BẮN & NHẢY
+        let velY = 0;
+        let isGrounded = true;
+        document.getElementById('btn-shoot').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            shoot();
+        });
+        document.getElementById('btn-shoot').addEventListener('click', shoot);
+
+        document.getElementById('btn-jump').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (isGrounded) {
+                velY = 7.5;
+                isGrounded = false;
+            }
+        });
+
+        // Vòng lặp game
         const clock = new THREE.Clock();
+        const forward = new THREE.Vector3();
+        const right = new THREE.Vector3();
 
         function animate() {
             requestAnimationFrame(animate);
-            const delta = clock.getDelta();
+            const dt = Math.min(clock.getDelta(), 0.05);
 
-            if (started) {
-                const speed = 13 * delta;
-                camera.getWorldDirection(forwardVec);
-                forwardVec.y = 0;
-                forwardVec.normalize();
-                rightVec.crossVectors(forwardVec, camera.up).normalize();
-
-                camera.position.addScaledVector(forwardVec, -joyVec.y * speed);
-                camera.position.addScaledVector(rightVec, joyVec.x * speed);
-
-                camera.position.y += velocityY;
-                if (camera.position.y > 2) {
-                    velocityY -= 0.01;
-                } else {
-                    camera.position.y = 2;
-                    velocityY = 0;
-                    canJump = true;
-                }
-
-                if (recoil > 0) {
-                    gunGroup.position.z = baseGunPos.z + recoil;
-                    recoil -= delta * 0.8;
-                    if (recoil < 0) { recoil = 0; gunGroup.position.z = baseGunPos.z; }
-                }
-
-                if (flashTimer > 0) {
-                    flashTimer -= delta;
-                    if (flashTimer <= 0) {
-                        flashGroup.visible = false;
-                    }
-                }
+            // Di chuyển
+            if (Math.abs(moveX) > 0.05 || Math.abs(moveY) > 0.05) {
+                camera.getWorldDirection(forward);
+                forward.y = 0;
+                forward.normalize();
+                right.crossVectors(forward, camera.up).normalize();
+                const speed = 7.5 * dt;
+                camera.position.addScaledVector(forward, -moveY * speed);
+                camera.position.addScaledVector(right, moveX * speed);
             }
 
-            targets.forEach(t => { t.rotation.y += 0.02; });
+            // Trọng lực & nhảy
+            velY -= 18 * dt;
+            camera.position.y += velY * dt;
+            if (camera.position.y <= 2) {
+                camera.position.y = 2;
+                velY = 0;
+                isGrounded = true;
+            }
+
+            // Recoil súng giữ đúng góc gốc
+            recoilKick = THREE.MathUtils.lerp(recoilKick, 0, Math.min(1, dt * 14));
+            gunGroup.position.set(
+                GUN_BASE_POS.x,
+                GUN_BASE_POS.y + recoilKick * 0.25,
+                GUN_BASE_POS.z + recoilKick
+            );
+            gunGroup.rotation.set(
+                GUN_BASE_ROT.x + recoilKick * 0.6,
+                GUN_BASE_ROT.y,
+                GUN_BASE_ROT.z
+            );
+
+            // Tắt tia lửa sau khi chớp
+            if (flashTimer > 0) {
+                flashTimer -= dt;
+                if (flashTimer <= 0) flashGroup.visible = false;
+            }
+
             renderer.render(scene, camera);
         }
         animate();
